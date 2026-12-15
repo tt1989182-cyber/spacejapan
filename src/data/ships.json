@@ -1,0 +1,38 @@
+[
+  {
+    "id": "interceptor",
+    "name": "Starlight Interceptor",
+    "description": "Phi thuyền trinh sát cân bằng, tốc độ cơ động cao.",
+    "price": 0,
+    "baseHp": 100,
+    "baseDamage": 25,
+    "baseSpeed": 320,
+    "baseShield": 50,
+    "baseEnergy": 100,
+    "color": "#00F0FF"
+  },
+  {
+    "id": "valkyrie",
+    "name": "Valkyrie Striker",
+    "description": "Hỏa lực mạnh mẽ với hệ thống nạp năng lượng nhanh.",
+    "price": 600,
+    "baseHp": 130,
+    "baseDamage": 38,
+    "baseSpeed": 350,
+    "baseShield": 75,
+    "baseEnergy": 120,
+    "color": "#8B5CF6"
+  },
+  {
+    "id": "dreadnought",
+    "name": "Aegis Dreadnought",
+    "description": "Giáp siêu nặng và khiên năng lượng tối thượng.",
+    "price": 1400,
+    "baseHp": 180,
+    "baseDamage": 50,
+    "baseSpeed": 290,
+    "baseShield": 120,
+    "baseEnergy": 150,
+    "color": "#F59E0B"
+  }
+]

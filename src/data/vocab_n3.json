@@ -1,0 +1,17 @@
+[
+  { "id": "n3_01", "word": "うちゅうせん", "kanji": "宇宙船", "romaji": "uchuusen", "meaning": "Phi thuyền vũ trụ", "level": "N3", "script": "hiragana" },
+  { "id": "n3_02", "word": "きょうりょく", "kanji": "協力", "romaji": "kyouryoku", "meaning": "Hợp tác", "level": "N3", "script": "hiragana" },
+  { "id": "n3_03", "word": "かのうせい", "kanji": "可能性", "romaji": "kanousei", "meaning": "Khả năng / Tiềm năng", "level": "N3", "script": "hiragana" },
+  { "id": "n3_04", "word": "せきにん", "kanji": "責任", "romaji": "sekinin", "meaning": "Trách nhiệm", "level": "N3", "script": "hiragana" },
+  { "id": "n3_05", "word": "どりょく", "kanji": "努力", "romaji": "doryoku", "meaning": "Nỗ lực", "level": "N3", "script": "hiragana" },
+  { "id": "n3_06", "word": "はっけん", "kanji": "発見", "romaji": "hakken", "meaning": "Phát hiện", "level": "N3", "script": "hiragana" },
+  { "id": "n3_07", "word": "ちょうせん", "kanji": "挑戦", "romaji": "chousen", "meaning": "Thử thách", "level": "N3", "script": "hiragana" },
+  { "id": "n3_08", "word": "しっぱい", "kanji": "失敗", "romaji": "shippai", "meaning": "Thất bại", "level": "N3", "script": "hiragana" },
+  { "id": "n3_09", "word": "せいこう", "kanji": "成功", "romaji": "seikou", "meaning": "Thành công", "level": "N3", "script": "hiragana" },
+  { "id": "n3_10", "word": "かんきょう", "kanji": "環境", "romaji": "kankyou", "meaning": "Môi trường", "level": "N3", "script": "hiragana" },
+  { "id": "n3_11", "word": "エネルギー", "kanji": "", "romaji": "enerugii", "meaning": "Năng lượng", "level": "N3", "script": "katakana" },
+  { "id": "n3_12", "word": "けいかく", "kanji": "計画", "romaji": "keikaku", "meaning": "Kế hoạch", "level": "N3", "script": "hiragana" },
+  { "id": "n3_13", "word": "しんらい", "kanji": "信頼", "romaji": "shinrai", "meaning": "Tin tưởng", "level": "N3", "script": "hiragana" },
+  { "id": "n3_14", "word": "もくてき", "kanji": "目的", "romaji": "mokuteki", "meaning": "Mục đích", "level": "N3", "script": "hiragana" },
+  { "id": "n3_15", "word": "けってい", "kanji": "決定", "romaji": "kettei", "meaning": "Quyết định", "level": "N3", "script": "hiragana" }
+]

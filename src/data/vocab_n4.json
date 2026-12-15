@@ -1,0 +1,17 @@
+[
+  { "id": "n4_01", "word": "けいけん", "kanji": "経験", "romaji": "keiken", "meaning": "Kinh nghiệm", "level": "N4", "script": "hiragana" },
+  { "id": "n4_02", "word": "しゅうかん", "kanji": "習慣", "romaji": "shuukan", "meaning": "Thói quen", "level": "N4", "script": "hiragana" },
+  { "id": "n4_03", "word": "やくそく", "kanji": "約束", "romaji": "yakusoku", "meaning": "Lời hứa / Cuộc hẹn", "level": "N4", "script": "hiragana" },
+  { "id": "n4_04", "word": "せつめい", "kanji": "説明", "romaji": "setsumei", "meaning": "Giải thích", "level": "N4", "script": "hiragana" },
+  { "id": "n4_05", "word": "うんてん", "kanji": "運転", "romaji": "unten", "meaning": "Lái xe", "level": "N4", "script": "hiragana" },
+  { "id": "n4_06", "word": "けっこん", "kanji": "結婚", "romaji": "kekkon", "meaning": "Kết hôn", "level": "N4", "script": "hiragana" },
+  { "id": "n4_07", "word": "あんぜん", "kanji": "安全", "romaji": "anzen", "meaning": "An toàn", "level": "N4", "script": "hiragana" },
+  { "id": "n4_08", "word": "きけん", "kanji": "危険", "romaji": "kiken", "meaning": "Nguy hiểm", "level": "N4", "script": "hiragana" },
+  { "id": "n4_09", "word": "じゅんび", "kanji": "準備", "romaji": "junbi", "meaning": "Chuẩn bị", "level": "N4", "script": "hiragana" },
+  { "id": "n4_10", "word": "れんしゅう", "kanji": "練習", "romaji": "renshuu", "meaning": "Luyện tập", "level": "N4", "script": "hiragana" },
+  { "id": "n4_11", "word": "パソコン", "kanji": "", "romaji": "pasokon", "meaning": "Máy tính cá nhân", "level": "N4", "script": "katakana" },
+  { "id": "n4_12", "word": "びょういん", "kanji": "病院", "romaji": "byouin", "meaning": "Bệnh viện", "level": "N4", "script": "hiragana" },
+  { "id": "n4_13", "word": "しょうらい", "kanji": "将来", "romaji": "shourai", "meaning": "Tương lai", "level": "N4", "script": "hiragana" },
+  { "id": "n4_14", "word": "ちゅうい", "kanji": "注意", "romaji": "chuui", "meaning": "Chú ý", "level": "N4", "script": "hiragana" },
+  { "id": "n4_15", "word": "せいかつ", "kanji": "生活", "romaji": "seikatsu", "meaning": "Cuộc sống", "level": "N4", "script": "hiragana" }
+]

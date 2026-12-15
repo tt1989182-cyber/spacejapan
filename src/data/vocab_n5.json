@@ -1,0 +1,17 @@
+[
+  { "id": "n5_01", "word": "がっこう", "kanji": "学校", "romaji": "gakkou", "meaning": "Trường học", "level": "N5", "script": "hiragana" },
+  { "id": "n5_02", "word": "せんせい", "kanji": "先生", "romaji": "sensei", "meaning": "Giáo viên", "level": "N5", "script": "hiragana" },
+  { "id": "n5_03", "word": "がくせい", "kanji": "学生", "romaji": "gakusei", "meaning": "Học sinh / Sinh viên", "level": "N5", "script": "hiragana" },
+  { "id": "n5_04", "word": "ともだち", "kanji": "友達", "romaji": "tomodachi", "meaning": "Bạn bè", "level": "N5", "script": "hiragana" },
+  { "id": "n5_05", "word": "たべもの", "kanji": "食べ物", "romaji": "tabemono", "meaning": "Đồ ăn", "level": "N5", "script": "hiragana" },
+  { "id": "n5_06", "word": "のみもの", "kanji": "飲み物", "romaji": "nomimono", "meaning": "Đồ uống", "level": "N5", "script": "hiragana" },
+  { "id": "n5_07", "word": "でんしゃ", "kanji": "電車", "romaji": "densha", "meaning": "Tàu điện", "level": "N5", "script": "hiragana" },
+  { "id": "n5_08", "word": "じかん", "kanji": "時間", "romaji": "jikan", "meaning": "Thời gian", "level": "N5", "script": "hiragana" },
+  { "id": "n5_09", "word": "くるま", "kanji": "車", "romaji": "kuruma", "meaning": "Xe hơi", "level": "N5", "script": "hiragana" },
+  { "id": "n5_10", "word": "てんき", "kanji": "天気", "romaji": "tenki", "meaning": "Thời tiết", "level": "N5", "script": "hiragana" },
+  { "id": "n5_11", "word": "カメラ", "kanji": "", "romaji": "kamera", "meaning": "Máy ảnh", "level": "N5", "script": "katakana" },
+  { "id": "n5_12", "word": "テレビ", "kanji": "", "romaji": "terebi", "meaning": "Tivi", "level": "N5", "script": "katakana" },
+  { "id": "n5_13", "word": "あした", "kanji": "明日", "romaji": "ashita", "meaning": "Ngày mai", "level": "N5", "script": "hiragana" },
+  { "id": "n5_14", "word": "きのう", "kanji": "昨日", "romaji": "kinou", "meaning": "Hôm qua", "level": "N5", "script": "hiragana" },
+  { "id": "n5_15", "word": "としょかん", "kanji": "図書館", "romaji": "toshokan", "meaning": "Thư viện", "level": "N5", "script": "hiragana" }
+]

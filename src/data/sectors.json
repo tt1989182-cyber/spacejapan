@@ -1,0 +1,67 @@
+[
+  {
+    "id": 1,
+    "name": "Sector 1: Earth Orbit",
+    "subtitle": "Quỹ đạo Trái Đất • Khởi đầu hành trình",
+    "jlptLevels": ["N5"],
+    "bgColor": "#070B19",
+    "accentColor": "#00F0FF",
+    "enemyCount": 8,
+    "bossName": "Orbital Sentinel MK-I",
+    "bossHp": 400,
+    "rewardGold": 150,
+    "rewardExp": 120
+  },
+  {
+    "id": 2,
+    "name": "Sector 2: Moon Station",
+    "subtitle": "Trạm Mặt Trăng • Vành đai phòng thủ",
+    "jlptLevels": ["N5", "N4"],
+    "bgColor": "#0B1120",
+    "accentColor": "#38BDF8",
+    "enemyCount": 10,
+    "bossName": "Lunar Dreadnought",
+    "bossHp": 650,
+    "rewardGold": 250,
+    "rewardExp": 220
+  },
+  {
+    "id": 3,
+    "name": "Sector 3: Mars Frontier",
+    "subtitle": "Biên giới Sao Hỏa • Bão bụi đỏ",
+    "jlptLevels": ["N4"],
+    "bgColor": "#1A0B12",
+    "accentColor": "#F97316",
+    "enemyCount": 12,
+    "bossName": "Crimson Ares",
+    "bossHp": 900,
+    "rewardGold": 400,
+    "rewardExp": 350
+  },
+  {
+    "id": 4,
+    "name": "Sector 4: Asteroid Belt",
+    "subtitle": "Vành đai Thiên thạch • Mê cung đá",
+    "jlptLevels": ["N4", "N3"],
+    "bgColor": "#111827",
+    "accentColor": "#A855F7",
+    "enemyCount": 14,
+    "bossName": "Obsidian Crusher",
+    "bossHp": 1200,
+    "rewardGold": 600,
+    "rewardExp": 500
+  },
+  {
+    "id": 5,
+    "name": "Sector 5: Deep Space",
+    "subtitle": "Không gian Sâu • Hố đen tối thượng",
+    "jlptLevels": ["N3"],
+    "bgColor": "#050314",
+    "accentColor": "#FF2A5F",
+    "enemyCount": 16,
+    "bossName": "Void Emperor",
+    "bossHp": 1600,
+    "rewardGold": 1000,
+    "rewardExp": 850
+  }
+]
