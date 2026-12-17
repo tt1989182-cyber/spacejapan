@@ -25,6 +25,8 @@ export const eventBus = new EventBus();
 export const GAME_EVENTS = {
   VOCAB_CHALLENGE_START: 'vocab:challenge_start',
   VOCAB_CHALLENGE_ANSWER: 'vocab:challenge_answer',
+  TYPING_SUBMIT: 'typing:submit',
+  TYPING_FEEDBACK: 'typing:feedback',
   HUD_UPDATE: 'hud:update',
   BOSS_SPAWN: 'boss:spawn',
   BOSS_HP_UPDATE: 'boss:hp_update',

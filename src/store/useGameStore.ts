@@ -11,6 +11,7 @@ import {
 } from '../types/game';
 import shipsData from '../data/ships.json';
 import { ShipConfig } from '../types/game';
+import { soundManager } from '../utils/soundManager';
 
 interface GameState {
   currentScreen: ScreenType;
@@ -51,6 +52,8 @@ interface GameState {
     shield: number;
     energy: number;
     weaponLevel: number;
+    weaponType: 'laser' | 'plasma' | 'missile';
+    baseFireInterval: number;
     color: string;
   };
   getLevelExpThreshold: (lvl: number) => number;
@@ -73,6 +76,8 @@ const initialInventory: InventoryItems = {
 };
 
 const initialSettings: GameSettings = {
+  bgmEnabled: true,
+  sfxEnabled: true,
   bgmVolume: 0.5,
   sfxVolume: 0.7,
   autoRomaji: true,
@@ -224,10 +229,12 @@ export const useGameStore = create<GameState>()(
         return true;
       },
 
-      updateSettings: (partial) =>
+      updateSettings: (partial) => {
         set((state) => ({
           settings: { ...state.settings, ...partial }
-        })),
+        }));
+        soundManager.syncBgmVolume();
+      },
 
       getComputedShipStats: () => {
         const state = get();
@@ -240,6 +247,8 @@ export const useGameStore = create<GameState>()(
           shield: ship.baseShield + state.upgrades.shield * 15,
           energy: ship.baseEnergy + state.upgrades.energy * 15,
           weaponLevel: 1 + state.upgrades.weapon,
+          weaponType: ship.weaponType,
+          baseFireInterval: ship.baseFireInterval,
           color: ship.color
         };
       },

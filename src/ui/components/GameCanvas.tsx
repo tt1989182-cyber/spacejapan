@@ -44,6 +44,7 @@ export const GameCanvas: React.FC = () => {
 
   const [bossInfo, setBossInfo] = useState<{ name: string; hp: number; maxHp: number } | null>(null);
   const [question, setQuestion] = useState<VocabQuestion | null>(null);
+  const [typingInput, setTypingInput] = useState('');
   const [answers, setAnswers] = useState<string[]>([]);
   const [feedback, setFeedback] = useState<'correct' | 'wrong' | null>(null);
   const [timeLeft, setTimeLeft] = useState(15);
@@ -242,6 +243,38 @@ export const GameCanvas: React.FC = () => {
           +SHIELD ({inventory.shieldBoost})
         </button>
       </div>
+
+      {/* Bottom Center: Kanji -> Hiragana Target Input */}
+      {!question && (
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (!typingInput.trim()) return;
+            eventBus.emit(GAME_EVENTS.TYPING_SUBMIT, typingInput);
+            setTypingInput('');
+          }}
+          className="absolute bottom-5 left-1/2 -translate-x-1/2 z-20 flex items-center gap-3 bg-space-900/90 backdrop-blur-md border-2 border-neon-cyan/60 rounded-2xl px-4 py-3 w-[440px] max-w-[92%] shadow-[0_0_20px_rgba(0,240,255,0.2)]"
+        >
+          <input
+            type="text"
+            value={typingInput}
+            onChange={(e) => {
+              const val = settings.autoRomaji
+                ? convertRomajiInput(e.target.value, 'hiragana')
+                : e.target.value;
+              setTypingInput(val);
+            }}
+            placeholder="Nhập Hiragana của Kanji..."
+            className="flex-1 bg-transparent text-white font-jp text-lg focus:outline-none placeholder:text-slate-400"
+          />
+          <button
+            type="submit"
+            className="px-5 py-2 rounded-xl bg-neon-cyan text-space-950 font-sci font-bold text-sm hover:brightness-110"
+          >
+            BẮN
+          </button>
+        </form>
+      )}
 
       {/* Vocab Challenge Modal: Multi-box Kana Group Input */}
       {question && (

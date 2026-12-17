@@ -54,9 +54,22 @@ export const Settings: React.FC = () => {
             ÂM THANH
           </div>
           <div>
-            <div className="flex justify-between text-xs text-slate-300 mb-1">
+            <div className="flex items-center justify-between text-xs text-slate-300 mb-1">
               <span>Nhạc nền (BGM)</span>
-              <span>{Math.round(settings.bgmVolume * 100)}%</span>
+              <div className="flex items-center gap-3">
+                <span>{Math.round(settings.bgmVolume * 100)}%</span>
+                <button
+                  type="button"
+                  onClick={() => updateSettings({ bgmEnabled: !(settings.bgmEnabled ?? true) })}
+                  className={`px-2.5 py-0.5 rounded-md font-sci font-bold text-[11px] ${
+                    (settings.bgmEnabled ?? true)
+                      ? 'bg-neon-cyan text-space-950'
+                      : 'bg-slate-800 text-slate-400'
+                  }`}
+                >
+                  {(settings.bgmEnabled ?? true) ? 'BẬT' : 'TẮT'}
+                </button>
+              </div>
             </div>
             <input
               type="range"
@@ -69,9 +82,22 @@ export const Settings: React.FC = () => {
             />
           </div>
           <div>
-            <div className="flex justify-between text-xs text-slate-300 mb-1">
+            <div className="flex items-center justify-between text-xs text-slate-300 mb-1">
               <span>Hiệu ứng (SFX)</span>
-              <span>{Math.round(settings.sfxVolume * 100)}%</span>
+              <div className="flex items-center gap-3">
+                <span>{Math.round(settings.sfxVolume * 100)}%</span>
+                <button
+                  type="button"
+                  onClick={() => updateSettings({ sfxEnabled: !(settings.sfxEnabled ?? true) })}
+                  className={`px-2.5 py-0.5 rounded-md font-sci font-bold text-[11px] ${
+                    (settings.sfxEnabled ?? true)
+                      ? 'bg-neon-cyan text-space-950'
+                      : 'bg-slate-800 text-slate-400'
+                  }`}
+                >
+                  {(settings.sfxEnabled ?? true) ? 'BẬT' : 'TẮT'}
+                </button>
+              </div>
             </div>
             <input
               type="range"

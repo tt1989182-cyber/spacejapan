@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   Play,
   FastForward,
@@ -8,11 +8,14 @@ import {
   Settings,
   Coins,
   Sparkles,
-  User
+  User,
+  Volume2
 } from 'lucide-react';
 import { useGameStore } from '../../store/useGameStore';
+import { soundManager } from '../../utils/soundManager';
 
 export const MainMenu: React.FC = () => {
+  const [audioLocked, setAudioLocked] = useState(() => soundManager.isAudioSuspended());
   const {
     playerName,
     level,
@@ -61,6 +64,21 @@ export const MainMenu: React.FC = () => {
         </div>
 
         <div className="flex items-center gap-5">
+          {audioLocked && (
+            <button
+              onClick={async () => {
+                const ok = await soundManager.unlockAudio();
+                if (ok) {
+                  setAudioLocked(false);
+                  soundManager.startBgm('menu');
+                }
+              }}
+              className="flex items-center gap-1.5 bg-neon-cyan text-space-950 font-sci font-bold text-xs px-3 py-1.5 rounded-xl animate-pulse hover:brightness-110"
+            >
+              <Volume2 className="w-4 h-4" />
+              BẬT NHẠC
+            </button>
+          )}
           <div className="flex items-center gap-2 bg-neon-amber/10 border border-neon-amber/30 px-4 py-1.5 rounded-xl">
             <Coins className="w-5 h-5 text-neon-amber" />
             <span className="font-sci font-bold text-neon-amber">{gold.toLocaleString()}</span>
@@ -164,7 +182,7 @@ export const MainMenu: React.FC = () => {
 
       {/* Footer */}
       <div className="text-center text-xs text-slate-500 font-sci tracking-wider">
-        WASD / ARROWS: DI CHUYỂN • SHIFT: NÉ NHANH • SPACE: BẮN • ĐIỀN KÝ TỰ TIẾNG NHẬT ĐỂ TẤN CÔNG
+        WASD / ARROWS: DI CHUYỂN • SHIFT: NÉ NHANH • TỰ ĐỘNG BẮN • ĐIỀN KÝ TỰ TIẾNG NHẬT ĐỂ NÉ ĐÒN
       </div>
     </div>
   );

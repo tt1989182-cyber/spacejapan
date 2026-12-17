@@ -1,5 +1,6 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { useGameStore } from './store/useGameStore';
+import { soundManager } from './utils/soundManager';
 import { StarfieldBackground } from './ui/components/StarfieldBackground';
 import { GameCanvas } from './ui/components/GameCanvas';
 import { MainMenu } from './ui/screens/MainMenu';
@@ -12,6 +13,12 @@ import { ResultScreen } from './ui/screens/ResultScreen';
 
 export function App(): React.ReactElement {
   const currentScreen = useGameStore((s) => s.currentScreen);
+
+  useEffect(() => {
+    if (currentScreen !== 'PLAYING') {
+      soundManager.startBgm('menu');
+    }
+  }, [currentScreen]);
 
   return (
     <div className="relative w-screen h-screen bg-space-950 text-white overflow-hidden">

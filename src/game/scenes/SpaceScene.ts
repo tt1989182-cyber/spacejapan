@@ -12,12 +12,13 @@ import { soundManager } from '../../utils/soundManager';
 interface EnemyEntity {
   id: number;
   sprite: Phaser.GameObjects.Image;
+  label: Phaser.GameObjects.Text;
+  vocab: VocabItem;
   hp: number;
   maxHp: number;
   speed: number;
   type: 'normal' | 'armored' | 'ranged';
   shootTimer: number;
-  question?: VocabQuestion;
 }
 
 interface AsteroidEntity {
@@ -72,8 +73,14 @@ export class SpaceScene extends Phaser.Scene {
   private damage = 25;
   private speed = 320;
   private weaponLevel = 1;
+  private weaponType: 'laser' | 'plasma' | 'missile' = 'laser';
+  private baseFireInterval = 0.25;
+  private recentWordIds: string[] = [];
+  private movementLockTimer = 0;
+  private nextAttackEventId = 1;
 
   private score = 0;
+  private lives = 3;
   private goldEarned = 0;
   private expEarned = 0;
   private enemiesDefeated = 0;
@@ -96,6 +103,7 @@ export class SpaceScene extends Phaser.Scene {
   private isGameEnded = false;
 
   private unsubAnswer?: () => void;
+  private unsubTyping?: () => void;
   private unsubItem?: () => void;
 
   constructor() {
@@ -117,6 +125,8 @@ export class SpaceScene extends Phaser.Scene {
     this.damage = stats.damage;
     this.speed = stats.speed;
     this.weaponLevel = stats.weaponLevel;
+    this.weaponType = stats.weaponType;
+    this.baseFireInterval = stats.baseFireInterval;
 
     this.cameras.main.setBackgroundColor(this.sector.bgColor);
     this.createStarfield();
@@ -178,10 +188,23 @@ export class SpaceScene extends Phaser.Scene {
       this.emitHudUpdate();
     });
 
+    this.unsubTyping = eventBus.on(GAME_EVENTS.TYPING_SUBMIT, (rawInput: unknown) => {
+      if (typeof rawInput === 'string') {
+        this.handleTypingSubmit(rawInput);
+      }
+    });
+
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       this.unsubAnswer?.();
+      this.unsubTyping?.();
       this.unsubItem?.();
+      soundManager.stopBgm();
     });
+
+    // Vẽ vạch giới hạn phòng thủ ở phía dưới khu vực chiến đấu
+    this.add.line(0, 0, 0, this.scale.height - 60, this.scale.width, this.scale.height - 60, 0xff2a5f, 0.45).setOrigin(0, 0);
+
+    soundManager.startBgm('battle');
   }
 
   update(_time: number, delta: number): void {
@@ -197,8 +220,20 @@ export class SpaceScene extends Phaser.Scene {
       }
     }
 
-    if (!this.isBulletTime) {
+    if (this.movementLockTimer > 0) {
+      this.movementLockTimer = Math.max(0, this.movementLockTimer - delta / 1000);
+    }
+
+    const isMovementLocked = this.activeQuestion !== null || this.movementLockTimer > 0;
+    if (!isMovementLocked) {
       this.handlePlayerMovement(dt);
+    }
+
+    this.invulnerableTimer = Math.max(0, this.invulnerableTimer - delta / 1000);
+    if (this.invulnerableTimer > 0) {
+      this.player.setAlpha(Math.floor(this.time.now / 80) % 2 === 0 ? 0.45 : 1);
+    } else {
+      this.player.setAlpha(1);
     }
 
     this.shieldAura.setPosition(this.player.x, this.player.y);
@@ -209,7 +244,6 @@ export class SpaceScene extends Phaser.Scene {
     this.updateEnemies(dt);
     this.updateBoss(dt);
     this.handleSpawning(dt);
-    this.processChallengeQueue();
   }
 
   private handlePlayerMovement(dt: number): void {
@@ -227,19 +261,18 @@ export class SpaceScene extends Phaser.Scene {
     }
 
     this.dashCooldown = Math.max(0, this.dashCooldown - dt);
-    this.invulnerableTimer = Math.max(0, this.invulnerableTimer - dt);
     this.shootCooldown = Math.max(0, this.shootCooldown - dt);
 
     let currentSpeed = this.speed;
-    if (this.shiftKey.isDown && this.dashCooldown <= 0 && this.energy >= 25) {
+    if (this.shiftKey.isDown && this.dashCooldown <= 0 && this.energy >= 30) {
       currentSpeed *= 2.8;
-      this.dashCooldown = 1.2;
-      this.invulnerableTimer = 0.35;
-      this.energy -= 25;
+      this.dashCooldown = 0.8;
+      this.invulnerableTimer = Math.max(this.invulnerableTimer, 0.25);
+      this.energy -= 30;
       this.emitHudUpdate();
     } else {
-      // Hồi năng lượng tỷ lệ theo maxEnergy
-      const regenRate = 10 + (this.maxEnergy - 100) * 0.12;
+      const energyLevel = useGameStore.getState().upgrades.energy;
+      const regenRate = 12 + energyLevel * 2;
       this.energy = Math.min(this.maxEnergy, this.energy + regenRate * dt);
     }
 
@@ -247,17 +280,67 @@ export class SpaceScene extends Phaser.Scene {
     this.player.x = Phaser.Math.Clamp(this.player.x + vx * currentSpeed * dt, 32, width - 32);
     this.player.y = Phaser.Math.Clamp(this.player.y + vy * currentSpeed * dt, 40, height - 40);
 
-    // Nếu không có mục tiêu địch đang khóa: Space dùng để bắn thiên thạch
-    if (this.spaceKey.isDown && this.shootCooldown <= 0 && !this.activeQuestion && this.lockedEnemyId === null) {
-      this.fireAsteroidBreaker();
-      this.shootCooldown = 0.24;
+    // Khi gặp Boss: nhấn Space để mở câu hỏi Kanji, trả lời đúng mới bắn đạn vào Boss
+    if (this.spaceKey.isDown && this.boss && !this.activeQuestion && !this.isGameEnded) {
+      this.triggerDangerousAttackChallenge();
     }
   }
 
-  private fireAsteroidBreaker(): void {
+  private getWeaponFireRateBonus(): number {
+    const bonuses = [0, 0, 0.1, 0.1, 0.15, 0.2, 0.2, 0.25, 0.3, 0.3, 0.35];
+    return bonuses[Math.min(this.weaponLevel, 10)] ?? 0.35;
+  }
+
+  private getWeaponProjectileCount(): number {
+    if (this.weaponLevel >= 10) return 5;
+    if (this.weaponLevel >= 9) return 4;
+    if (this.weaponLevel >= 6) return 3;
+    if (this.weaponLevel >= 3) return 2;
+    return 1;
+  }
+
+  private autoFire(): void {
+    const bonus = this.getWeaponFireRateBonus();
+    this.shootCooldown = this.baseFireInterval / (1 + bonus);
+
+    // Tìm mục tiêu gần nhất (ưu tiên tàu địch hoặc Boss)
+    let targetX = this.player.x;
+    let targetY = this.player.y - 300;
+    let minDist = Infinity;
+
+    for (const e of this.enemies) {
+      const d = Phaser.Math.Distance.Between(this.player.x, this.player.y, e.sprite.x, e.sprite.y);
+      if (d < minDist) {
+        minDist = d;
+        targetX = e.sprite.x;
+        targetY = e.sprite.y;
+      }
+    }
+    if (this.boss && minDist === Infinity) {
+      targetX = this.boss.sprite.x;
+      targetY = this.boss.sprite.y;
+    }
+
+    const baseAngle = Phaser.Math.Angle.Between(this.player.x, this.player.y - 20, targetX, targetY);
+    const count = this.getWeaponProjectileCount();
+    const bulletSpeed = this.weaponType === 'laser' ? 620 : this.weaponType === 'plasma' ? 540 : 480;
+    const tint = this.weaponType === 'plasma' ? 0xa855f7 : this.weaponType === 'missile' ? 0xf59e0b : 0x00f0ff;
+
     soundManager.playShoot();
-    const bullet = this.add.image(this.player.x, this.player.y - 28, 'laser_player');
-    this.bullets.push({ sprite: bullet, vx: 0, vy: -580, damage: 25, isPlayer: true });
+    for (let i = 0; i < count; i++) {
+      const offsetAngle = count === 1 ? 0 : (i - (count - 1) / 2) * 0.12;
+      const angle = baseAngle + offsetAngle;
+      const bullet = this.add.image(this.player.x, this.player.y - 24, 'laser_player');
+      bullet.setTint(tint);
+      bullet.setRotation(angle + Math.PI / 2);
+      this.bullets.push({
+        sprite: bullet,
+        vx: Math.cos(angle) * bulletSpeed,
+        vy: Math.sin(angle) * bulletSpeed,
+        damage: this.damage,
+        isPlayer: true
+      });
+    }
   }
 
   private handleSpawning(dt: number): void {
@@ -302,18 +385,31 @@ export class SpaceScene extends Phaser.Scene {
       const x = spacing * (i + 1);
       const y = 95 + (i % 2) * 45;
 
+      const vocab = this.pickKanjiVocabForEnemy();
       const sprite = this.add.image(x, y, `enemy_${type}`);
+      const label = this.add
+        .text(x, y - 34, vocab.kanji || vocab.word, {
+          fontFamily: '"Noto Sans JP", sans-serif',
+          fontSize: '18px',
+          fontStyle: 'bold',
+          color: '#00F0FF',
+          backgroundColor: '#070B19CC',
+          padding: { x: 6, y: 2 }
+        })
+        .setOrigin(0.5);
+
       const id = this.nextEnemyId++;
       this.enemies.push({
         id,
         sprite,
+        label,
+        vocab,
         hp,
         maxHp: hp,
         speed: type === 'armored' ? 60 : 90,
         type,
         shootTimer: 1.2 + i * 0.4
       });
-      this.challengeQueue.push(id);
     }
   }
 
@@ -334,53 +430,76 @@ export class SpaceScene extends Phaser.Scene {
       hp: this.boss.hp,
       maxHp: this.boss.maxHp
     });
+    soundManager.playBossSpawn();
+    soundManager.startBgm('boss');
   }
 
-  private processChallengeQueue(): void {
-    if (this.activeQuestion || this.isGameEnded) return;
-    if (this.retryCooldown > 0) {
-      this.retryCooldown -= 0.016;
+  private pickKanjiVocabForEnemy(): VocabItem {
+    const pool: VocabItem[] = [];
+    if (this.sector.jlptLevels.includes('N5')) pool.push(...(vocabN5 as VocabItem[]));
+    if (this.sector.jlptLevels.includes('N4')) pool.push(...(vocabN4 as VocabItem[]));
+    if (this.sector.jlptLevels.includes('N3')) pool.push(...(vocabN3 as VocabItem[]));
+
+    const kanjiPool = pool.filter((v) => v.kanji && v.kanji.trim().length > 0 && v.script === 'hiragana');
+    const activeWords = new Set(this.enemies.map((e) => e.vocab.word));
+    const available = kanjiPool.filter((v) => !activeWords.has(v.word));
+    const candidates = available.length > 0 ? available : kanjiPool.length > 0 ? kanjiPool : pool;
+    return candidates[Phaser.Math.Between(0, candidates.length - 1)];
+  }
+
+  private handleTypingSubmit(rawInput: string): void {
+    if (this.isGameEnded) return;
+    const normalized = rawInput.trim().normalize('NFC');
+    if (!normalized) return;
+
+    if (this.enemies.length === 0) {
+      eventBus.emit(GAME_EVENTS.TYPING_FEEDBACK, { matched: false, reason: 'NO_TARGET' });
       return;
     }
 
-    const PROXIMITY_RADIUS = 320;
+    const targetIndex = this.enemies.findIndex((e) => e.vocab.word.normalize('NFC') === normalized);
+    if (targetIndex >= 0) {
+      const target = this.enemies[targetIndex];
+      useGameStore.getState().recordVocabAnswer(target.vocab.id, true);
+      soundManager.playShoot();
+      soundManager.playCorrect();
+      this.correctAnswers += 1;
+      this.combo += 1;
+      this.maxCombo = Math.max(this.maxCombo, this.combo);
 
-    // Nếu đang giữ mục tiêu (ví dụ vừa trả lời sai/hết giờ), tiếp tục hỏi chính mục tiêu đó
-    if (this.lockedEnemyId !== null) {
-      const lockedEnemy = this.enemies.find((e) => e.id === this.lockedEnemyId);
-      if (lockedEnemy) {
-        if (!lockedEnemy.question) {
-          lockedEnemy.question = this.createVocabQuestionForSector();
-        }
-        this.triggerVocabChallenge(lockedEnemy.question);
-        return;
-      }
-      this.lockedEnemyId = null;
-    }
+      // Bắn tia laser trực tiếp tới đúng tàu địch có từ Kanji vừa nhập
+      const beam = this.add.line(0, 0, this.player.x, this.player.y - 20, target.sprite.x, target.sprite.y, 0x00f0ff, 1);
+      beam.setLineWidth(4, 2);
+      beam.setOrigin(0, 0);
+      this.tweens.add({
+        targets: beam,
+        alpha: 0,
+        duration: 220,
+        onComplete: () => beam.destroy()
+      });
 
-    // Tìm tàu địch gần phi thuyền người chơi nhất trong vùng kích hoạt (distance <= PROXIMITY_RADIUS)
-    let closestEnemy: EnemyEntity | null = null;
-    let minDist = Infinity;
-    for (const e of this.enemies) {
-      const dist = Phaser.Math.Distance.Between(e.sprite.x, e.sprite.y, this.player.x, this.player.y);
-      if (dist <= PROXIMITY_RADIUS && dist < minDist) {
-        minDist = dist;
-        closestEnemy = e;
-      }
-    }
+      this.createExplosion(target.sprite.x, target.sprite.y, 0x00f0ff);
+      soundManager.playExplosion();
+      target.label.destroy();
+      target.sprite.destroy();
+      this.enemies.splice(targetIndex, 1);
 
-    if (closestEnemy) {
-      this.lockedEnemyId = closestEnemy.id;
-      if (!closestEnemy.question) {
-        closestEnemy.question = this.createVocabQuestionForSector();
-      }
-      this.triggerVocabChallenge(closestEnemy.question);
-      return;
-    }
+      const comboMult = 1 + Math.min(this.combo * 0.1, 1.0);
+      const baseGold = target.type === 'armored' ? 25 : target.type === 'ranged' ? 20 : 10;
+      const baseExp = target.type === 'armored' ? 35 : target.type === 'ranged' ? 25 : 15;
+      this.enemiesDefeated += 1;
+      this.score += Math.round(150 * comboMult);
+      this.goldEarned += Math.round(baseGold * comboMult);
+      this.expEarned += Math.round(baseExp * comboMult);
 
-    if (this.boss && this.boss.hp > 0) {
-      this.lockedEnemyId = null;
-      this.triggerVocabChallenge(this.createVocabQuestionForSector());
+      eventBus.emit(GAME_EVENTS.TYPING_FEEDBACK, { matched: true, word: target.vocab.word });
+      this.emitHudUpdate();
+    } else {
+      soundManager.playWrong();
+      this.wrongAnswers += 1;
+      this.combo = 0;
+      eventBus.emit(GAME_EVENTS.TYPING_FEEDBACK, { matched: false });
+      this.emitHudUpdate();
     }
   }
 
@@ -390,11 +509,23 @@ export class SpaceScene extends Phaser.Scene {
     if (this.sector.jlptLevels.includes('N4')) pool.push(...(vocabN4 as VocabItem[]));
     if (this.sector.jlptLevels.includes('N3')) pool.push(...(vocabN3 as VocabItem[]));
 
-    const chosen = pool[Phaser.Math.Between(0, pool.length - 1)];
-    return generateVocabQuestion(chosen);
+    const filtered = pool.filter((v) => !this.recentWordIds.includes(v.id));
+    const candidates = filtered.length > 0 ? filtered : pool;
+    const chosen = candidates[Phaser.Math.Between(0, candidates.length - 1)];
+
+    this.recentWordIds.push(chosen.id);
+    if (this.recentWordIds.length > 10) {
+      this.recentWordIds.shift();
+    }
+
+    const q = generateVocabQuestion(chosen);
+    q.attackEventId = `atk_${this.nextAttackEventId++}`;
+    return q;
   }
 
-  private triggerVocabChallenge(question: VocabQuestion): void {
+  private triggerDangerousAttackChallenge(): void {
+    if (this.activeQuestion || this.isGameEnded) return;
+    const question = this.createVocabQuestionForSector();
     this.activeQuestion = question;
     this.isBulletTime = true;
     eventBus.emit(GAME_EVENTS.VOCAB_CHALLENGE_START, this.activeQuestion);
@@ -407,38 +538,46 @@ export class SpaceScene extends Phaser.Scene {
     this.isBulletTime = false;
 
     if (isCorrect) {
+      soundManager.playShoot();
       soundManager.playCorrect();
       this.correctAnswers += 1;
       this.combo += 1;
       this.maxCombo = Math.max(this.maxCombo, this.combo);
+      // Mở khóa điều khiển ngay lập tức để người chơi tự né đạn
+      this.movementLockTimer = 0;
 
-      const dmgMultiplier = 1 + Math.min(this.combo * 0.15, 1.5);
-      const weaponBonus = 1 + (this.weaponLevel - 1) * 0.15;
-      const totalDmg = Math.round(this.damage * 2.5 * dmgMultiplier * weaponBonus);
+      // Nếu đang đấu Boss: bắn tia laser gây sát thương trực tiếp lên Boss
+      if (this.boss) {
+        const comboMult = 1 + Math.min(this.combo * 0.15, 1.5);
+        const weaponBonus = 1 + (this.weaponLevel - 1) * 0.15;
+        const totalDmg = Math.round(this.damage * 2.5 * comboMult * weaponBonus);
 
-      if (this.lockedEnemyId !== null) {
-        const idx = this.enemies.findIndex((e) => e.id === this.lockedEnemyId);
-        if (idx >= 0) {
-          const target = this.enemies[idx];
-          this.fireLockedWeaponBeam(target.sprite.x, target.sprite.y);
-          this.destroyEnemy(idx);
-          this.challengeQueue = this.challengeQueue.filter((id) => id !== this.lockedEnemyId);
-          this.lockedEnemyId = null;
-        }
-      } else if (this.boss) {
-        // Boss: gây sát thương theo công thức thống nhất (Damage * Combo * Weapon)
-        this.fireLockedWeaponBeam(this.boss.sprite.x, this.boss.sprite.y);
-        this.boss.hp -= totalDmg;
+        const beam = this.add.line(0, 0, this.player.x, this.player.y - 20, this.boss.sprite.x, this.boss.sprite.y, 0x00f0ff, 1);
+        beam.setLineWidth(5, 2);
+        beam.setOrigin(0, 0);
+        this.tweens.add({
+          targets: beam,
+          alpha: 0,
+          duration: 240,
+          onComplete: () => beam.destroy()
+        });
+
+        this.boss.hp = Math.max(0, this.boss.hp - totalDmg);
         this.createExplosion(this.boss.sprite.x, this.boss.sprite.y, 0x00f0ff);
         eventBus.emit(GAME_EVENTS.BOSS_HP_UPDATE, {
-          hp: Math.max(0, this.boss.hp),
-          maxHp: this.boss.maxHp
+          hp: this.boss.hp,
+          maxHp: this.boss.maxHp,
+          phase: this.boss.phase
         });
         if (this.boss.hp <= this.boss.maxHp * 0.5 && this.boss.phase === 1) {
           this.boss.phase = 2;
-          this.boss.sprite.setTint(0xff6b8b);
+          this.boss.sprite.setTint(0xff4444);
+          this.cameras.main.shake(200, 0.01);
         }
         if (this.boss.hp <= 0) {
+          this.createExplosion(this.boss.sprite.x, this.boss.sprite.y, 0xff2a5f);
+          this.boss.sprite.destroy();
+          this.boss = null;
           this.handleVictory();
           return;
         }
@@ -447,49 +586,37 @@ export class SpaceScene extends Phaser.Scene {
       soundManager.playWrong();
       this.wrongAnswers += 1;
       this.combo = 0;
-      this.applyPlayerDamage(15);
-      // Giữ nguyên mục tiêu hiện tại và cho địch phản công ngắn trước khi hỏi lại chính câu hỏi đó
-      this.retryCooldown = 0.7;
+      // Tiếp tục khóa điều khiển trong 1.2s để đạn địch bay tới
+      this.movementLockTimer = 1.2;
     }
 
     this.emitHudUpdate();
   }
 
-  private fireLockedWeaponBeam(targetX: number, targetY: number): void {
-    const beam = this.add.line(0, 0, this.player.x, this.player.y - 20, targetX, targetY, 0x00f0ff, 1);
-    beam.setLineWidth(4, 2);
-    beam.setOrigin(0, 0);
-    this.tweens.add({
-      targets: beam,
-      alpha: 0,
-      duration: 220,
-      onComplete: () => beam.destroy()
-    });
-  }
-
-  private destroyEnemy(index: number): void {
-    const enemy = this.enemies[index];
-    soundManager.playExplosion();
-    this.createExplosion(enemy.sprite.x, enemy.sprite.y, 0xff2a5f);
-    enemy.sprite.destroy();
-    this.enemies.splice(index, 1);
-
-    this.enemiesDefeated += 1;
-    this.score += 100 + this.combo * 20;
-    this.goldEarned += 15;
-    this.expEarned += 18;
-  }
-
   private updateEnemies(dt: number): void {
-    const { width } = this.scale;
+    const { width, height } = this.scale;
     for (let i = this.enemies.length - 1; i >= 0; i--) {
       const e = this.enemies[i];
-      // Tàu địch tiến dần xuống vùng kích hoạt gần người chơi và lượn ngang
-      if (e.sprite.y < 320) {
-        e.sprite.y += (e.speed * 0.45) * dt;
-      }
+      e.sprite.y += (e.speed * 0.25) * dt;
       e.sprite.x += Math.sin(this.time.now * 0.002 + e.id) * 65 * dt;
       e.sprite.x = Phaser.Math.Clamp(e.sprite.x, 45, width - 45);
+      e.label.setPosition(e.sprite.x, e.sprite.y - 34);
+
+      if (e.sprite.y >= height - 60) {
+        this.createExplosion(e.sprite.x, e.sprite.y, 0xff2a5f);
+        e.label.destroy();
+        e.sprite.destroy();
+        this.enemies.splice(i, 1);
+        this.lives = Math.max(0, this.lives - 1);
+        soundManager.playLoseLife();
+        this.combo = 0;
+        this.emitHudUpdate();
+        if (this.lives <= 0) {
+          this.handleGameOver();
+          return;
+        }
+        continue;
+      }
 
       e.shootTimer -= dt;
       if (e.shootTimer <= 0) {
@@ -549,23 +676,76 @@ export class SpaceScene extends Phaser.Scene {
       b.sprite.y += b.vy * dt;
 
       if (b.isPlayer) {
-        // Bắn thường CHỈ phá thiên thạch, tuyệt đối không gây sát thương lên tàu địch/Boss
         let hit = false;
-        for (let j = this.asteroids.length - 1; j >= 0; j--) {
-          const a = this.asteroids[j];
-          if (Phaser.Math.Distance.Between(b.sprite.x, b.sprite.y, a.sprite.x, a.sprite.y) < 26) {
-            a.hp -= b.damage;
+
+        // Va chạm với tàu địch
+        for (let j = this.enemies.length - 1; j >= 0; j--) {
+          const e = this.enemies[j];
+          if (Phaser.Math.Distance.Between(b.sprite.x, b.sprite.y, e.sprite.x, e.sprite.y) < 28) {
+            e.hp -= b.damage;
             hit = true;
-            if (a.hp <= 0) {
-              this.createExplosion(a.sprite.x, a.sprite.y, 0x94a3b8);
-              a.sprite.destroy();
-              this.asteroids.splice(j, 1);
-              this.score += 20;
-              this.goldEarned += 3;
+            if (e.hp <= 0) {
+              this.createExplosion(e.sprite.x, e.sprite.y, 0x38bdf8);
+              soundManager.playExplosion();
+              e.label.destroy();
+              e.sprite.destroy();
+              this.enemies.splice(j, 1);
+              this.enemiesDefeated += 1;
+              this.combo += 1;
+              this.maxCombo = Math.max(this.maxCombo, this.combo);
+              const comboMult = 1 + Math.min(this.combo * 0.1, 1.0);
+              const baseGold = e.type === 'armored' ? 25 : e.type === 'ranged' ? 20 : 10;
+              const baseExp = e.type === 'armored' ? 35 : e.type === 'ranged' ? 25 : 15;
+              this.score += Math.round((e.type === 'armored' ? 250 : e.type === 'ranged' ? 200 : 100) * comboMult);
+              this.goldEarned += Math.round(baseGold * comboMult);
+              this.expEarned += Math.round(baseExp * comboMult);
+              this.emitHudUpdate();
             }
             break;
           }
         }
+
+        // Va chạm với Boss
+        if (!hit && this.boss && Phaser.Math.Distance.Between(b.sprite.x, b.sprite.y, this.boss.sprite.x, this.boss.sprite.y) < 64) {
+          this.boss.hp = Math.max(0, this.boss.hp - b.damage);
+          hit = true;
+          eventBus.emit(GAME_EVENTS.BOSS_HP_UPDATE, {
+            hp: this.boss.hp,
+            maxHp: this.boss.maxHp,
+            phase: this.boss.phase
+          });
+          if (this.boss.hp <= this.boss.maxHp * 0.5 && this.boss.phase === 1) {
+            this.boss.phase = 2;
+            this.boss.sprite.setTint(0xff4444);
+            this.cameras.main.shake(200, 0.01);
+          }
+          if (this.boss.hp <= 0) {
+            this.createExplosion(this.boss.sprite.x, this.boss.sprite.y, 0xff2a5f);
+            this.boss.sprite.destroy();
+            this.boss = null;
+            this.handleVictory();
+          }
+        }
+
+        // Va chạm với thiên thạch
+        if (!hit) {
+          for (let j = this.asteroids.length - 1; j >= 0; j--) {
+            const a = this.asteroids[j];
+            if (Phaser.Math.Distance.Between(b.sprite.x, b.sprite.y, a.sprite.x, a.sprite.y) < 26) {
+              a.hp -= b.damage;
+              hit = true;
+              if (a.hp <= 0) {
+                this.createExplosion(a.sprite.x, a.sprite.y, 0x94a3b8);
+                a.sprite.destroy();
+                this.asteroids.splice(j, 1);
+                this.score += 20;
+                this.goldEarned += 3;
+              }
+              break;
+            }
+          }
+        }
+
         if (hit) {
           b.sprite.destroy();
           this.bullets.splice(i, 1);
@@ -589,6 +769,8 @@ export class SpaceScene extends Phaser.Scene {
 
   private applyPlayerDamage(amount: number): void {
     if (this.invulnerableTimer > 0 || this.isGameEnded) return;
+    this.invulnerableTimer = Math.max(this.invulnerableTimer, 1.0);
+    this.combo = 0;
     this.cameras.main.shake(120, 0.008);
 
     if (this.shield > 0) {
@@ -634,7 +816,7 @@ export class SpaceScene extends Phaser.Scene {
 
   private handleGameOver(): void {
     this.isGameEnded = true;
-    soundManager.playExplosion();
+    soundManager.playGameOver();
     useGameStore.getState().finishRun({
       victory: false,
       sectorId: this.sector.id,
@@ -650,7 +832,7 @@ export class SpaceScene extends Phaser.Scene {
 
   private handleVictory(): void {
     this.isGameEnded = true;
-    soundManager.playCorrect();
+    soundManager.playVictory();
     useGameStore.getState().finishRun({
       victory: true,
       sectorId: this.sector.id,

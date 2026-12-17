@@ -28,6 +28,7 @@ export interface VocabQuestion {
   missingGroups: string[]; // Mảng từng Kana Group bị khuyết: ['う'] hoặc ['しょ', 'か']
   missingIndices: number[]; // Vị trí các Kana Group bị khuyết
   timeLimit: number; // Thời gian trả lời (giây): N5=15, N4=12, N3=10
+  attackEventId?: string; // ID sự kiện tấn công nguy hiểm gắn với câu hỏi
 }
 
 export interface VocabStatRecord {
@@ -47,6 +48,8 @@ export interface ShipConfig {
   baseSpeed: number;
   baseShield: number;
   baseEnergy: number;
+  weaponType: 'laser' | 'plasma' | 'missile';
+  baseFireInterval: number;
   color: string;
 }
 
@@ -80,6 +83,8 @@ export interface InventoryItems {
 }
 
 export interface GameSettings {
+  bgmEnabled: boolean;
+  sfxEnabled: boolean;
   bgmVolume: number;
   sfxVolume: number;
   autoRomaji: boolean;
